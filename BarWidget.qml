@@ -315,7 +315,7 @@ BarWidget {
     bar: root.bar
     text: root.unifiedBar ? "󱚣" : (root.navbarRows.length === 0 ? "AI" : "")
     labelVisible: root.unifiedBar || root.navbarRows.length === 0
-    hasVisualContent: !root.unifiedBar && root.navbarRows.length > 0
+    hasVisualContent: true
     fixedWidth: (root.unifiedBar || root.navbarRows.length === 0) ? -1 : barRow.implicitWidth + scaledHorizontalMargin * 2
     dimmed: !root.loadedOnce && root.displayRows.length === 0
     tooltipText: Model.barTooltip(root.displayMode, root.unifiedBar ? root.displayRows : root.navbarRows)
