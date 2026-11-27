@@ -275,6 +275,13 @@ assert.deepEqual(PROVIDERS.map(panelLogo),
   ["claude.svg", "chatgpt.white.svg", "opencode.white.svg", "cursor.white.svg", "grok.white.svg", "antigravity.svg", "z.ai.white.svg", "fireworks.svg"]);
 assert.equal(logo("unknown", true), "");
 assert.equal(panelLogo("unknown"), "");
+const sampleUsage = {windows:{mtd:{providers:[{id:"claude", costUsd:12.34}],
+  models:[{provider:"claude", name:"m1", costUsd:2.34, tokens:10}, {provider:"claude", name:"m2", costUsd:10.0, tokens:50}]}}};
+const mtd = mtdForProvider(sampleUsage, "claude");
+assert.equal(mtd.costUsd, 12.34);
+assert.deepEqual(mtd.models.map(m => m.name), ["m2", "m1"]);
+assert.equal(mtdForProvider(sampleUsage, "codex"), null);
+assert.equal(formatUsd(1234.5), "$1,234.50");
 """
         run_node(self, script)
 

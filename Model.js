@@ -531,17 +531,27 @@ function formatUsd(value) {
 function mtdForProvider(usage, providerId) {
   if (!usage || !usage.windows || !usage.windows.mtd) return null
   var mtd = usage.windows.mtd
-  var summary = findProvider(mtd.providers, providerId)
+  var costUsd = 0
+  var provs = mtd.providers
+  if (provs && typeof provs.length === "number") {
+    for (var p = 0; p < provs.length; p++) {
+      if (provs[p] && provs[p].id === providerId) {
+        costUsd = Number(provs[p].costUsd || 0)
+        break
+      }
+    }
+  }
   var models = []
-  var all = Array.isArray(mtd.models) ? mtd.models : []
-  for (var i = 0; i < all.length; i++) {
-    if (all[i] && all[i].provider === providerId) models.push(all[i])
+  var all = mtd.models
+  if (all && typeof all.length === "number") {
+    for (var i = 0; i < all.length; i++) {
+      if (all[i] && all[i].provider === providerId) models.push(all[i])
+    }
   }
   models.sort(function(a, b) {
     var diff = Number(b.costUsd || 0) - Number(a.costUsd || 0)
     return diff !== 0 ? diff : Number(b.tokens || 0) - Number(a.tokens || 0)
   })
-  var costUsd = summary ? Number(summary.costUsd || 0) : 0
   if (costUsd <= 0 && models.length === 0) return null
   return { costUsd: costUsd, models: models }
 }

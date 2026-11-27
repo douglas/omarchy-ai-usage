@@ -447,7 +447,7 @@ Panel {
 
                   Text {
                     textFormat: Text.PlainText
-                    visible: Model.statusHint(card.modelData) !== ""
+                    visible: !card.hasMtd && Model.statusHint(card.modelData) !== ""
                     width: parent.width
                     text: Model.statusHint(card.modelData)
                     color: root.dimForeground
