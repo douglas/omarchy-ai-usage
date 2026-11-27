@@ -183,6 +183,16 @@ Column {
     text: "Navbar display"
     font.bold: true
   }
+  Toggle {
+    width: parent.width
+    label: "Unified bar icon"
+    titleSize: Style.font.body
+    description: "Show a single robot icon in the bar instead of one icon per provider."
+    checked: root.hostWidget.unifiedBar
+    foreground: root.foreground
+    fontFamily: root.fontFamily
+    onClicked: root.hostWidget.saveSetting("unifiedBar", !checked)
+  }
   ButtonGroup {
     options: [
       {

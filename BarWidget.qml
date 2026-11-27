@@ -31,8 +31,17 @@ BarWidget {
   readonly property bool showLongTerm: setting("showLongTerm", Model.SETTING_DEFAULTS.showLongTerm) === true
   readonly property bool colorWarnings: setting("colorWarnings", Model.SETTING_DEFAULTS.colorWarnings) === true
   readonly property bool desktopNotifications: setting("desktopNotifications", Model.SETTING_DEFAULTS.desktopNotifications) === true
+  readonly property bool unifiedBar: setting("unifiedBar", Model.SETTING_DEFAULTS.unifiedBar) === true
   readonly property bool localUsage: setting("localUsage", Model.SETTING_DEFAULTS.localUsage) === true
   readonly property int warningThreshold: Model.warningThreshold(setting("warningThreshold", Model.SETTING_DEFAULTS.warningThreshold))
+  readonly property bool anyWarning: {
+    if (!root.colorWarnings) return false
+    var list = root.displayRows || []
+    for (var i = 0; i < list.length; i++) {
+      if (Model.isWarning(list[i], root.warningThreshold)) return true
+    }
+    return false
+  }
   readonly property int refreshMs: Model.refreshSeconds(setting("refreshIntervalSec", Model.SETTING_DEFAULTS.refreshIntervalSec)) * 1000
   readonly property string script: Qt.resolvedUrl("usage.py").toString().replace("file://", "")
   readonly property string cachePath: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/omarchy-ai-usage.json"
@@ -304,18 +313,20 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.navbarRows.length === 0 ? "AI" : ""
-    labelVisible: root.navbarRows.length === 0
-    hasVisualContent: true
-    fixedWidth: root.navbarRows.length === 0 ? -1 : barRow.implicitWidth + scaledHorizontalMargin * 2
+    text: root.unifiedBar ? "󱚣" : (root.navbarRows.length === 0 ? "AI" : "")
+    labelVisible: root.unifiedBar || root.navbarRows.length === 0
+    hasVisualContent: !root.unifiedBar && root.navbarRows.length > 0
+    fixedWidth: (root.unifiedBar || root.navbarRows.length === 0) ? -1 : barRow.implicitWidth + scaledHorizontalMargin * 2
     dimmed: !root.loadedOnce && root.displayRows.length === 0
-    tooltipText: Model.barTooltip(root.displayMode, root.navbarRows)
+    tooltipText: Model.barTooltip(root.displayMode, root.unifiedBar ? root.displayRows : root.navbarRows)
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.LeftButton) root.togglePanel()
+      else if (buttonCode === Qt.MiddleButton) root.refresh()
     }
 
     Row {
       id: barRow
+      visible: !root.unifiedBar
       anchors.centerIn: parent
       spacing: Style.space(10)
 

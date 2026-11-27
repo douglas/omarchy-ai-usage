@@ -26,6 +26,7 @@ var SETTING_DEFAULTS = {
   warningThreshold: 80,
   colorWarnings: true,
   desktopNotifications: false,
+  unifiedBar: true,
   localUsage: true,
   usageWindow: "7d"
 }
