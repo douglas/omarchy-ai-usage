@@ -15,7 +15,7 @@ var PROVIDER_INFO = {
 var PROVIDERS = Object.keys(PROVIDER_INFO)
 var REFRESH_MINUTES = [1, 2, 3, 5, 10, 15, 30, 60]
 var DEFAULT_ENABLED = ["claude", "codex"]
-var TROUBLESHOOTING_URL = "https://github.com/nejcm/omarchy-ai-usage#troubleshooting"
+var TROUBLESHOOTING_URL = "https://github.com/douglas/omarchy-ai-usage#troubleshooting"
 var SETTING_DEFAULTS = {
   providerOrder: [],
   enabledProviders: DEFAULT_ENABLED,

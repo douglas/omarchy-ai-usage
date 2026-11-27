@@ -255,7 +255,7 @@ const tipRows = [{provider:"claude", name:"Claude Code", status:"ok", metrics:[
 assert.equal(barTooltip("used", tipRows), "Claude Code: Session " + percentText(10) + ", Weekly " + percentText(42));
 assert.equal(barTooltip("remaining", tipRows), "Claude Code: Session " + percentText(90) + ", Weekly " + percentText(58));
 assert.equal(barTooltip("used", []), "AI usage");
-assert.equal(TROUBLESHOOTING_URL, "https://github.com/nejcm/omarchy-ai-usage#troubleshooting");
+assert.equal(TROUBLESHOOTING_URL, "https://github.com/douglas/omarchy-ai-usage#troubleshooting");
 """
         run_node(self, script)
 

@@ -303,7 +303,7 @@ assert.equal(root.refreshCalls, 1);
         methods = "\n".join(extracted[name] for name in ("writeSettings", "saveSetting", "resetSettings", "toggleProviderList"))
         script = source + "\nconst settingsQml = " + json.dumps((ROOT / "Settings.qml").read_text()) + ";" + """
 const assert = require("node:assert/strict");
-const MODEL = "io.github.nejcm.ai-usage";
+const MODEL = "io.github.douglas.ai-usage";
 const Model = { DEFAULT_ENABLED: DEFAULT_ENABLED, SETTING_DEFAULTS: SETTING_DEFAULTS,
   resetSettings: resetSettings, enabledInOrder: enabledInOrder,
   selectedProviders: selectedProviders, providerOrder: providerOrder, providerList: providerList };

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.nejcm.ai-usage",
+  "id": "io.github.douglas.ai-usage",
   "name": "AI usage",
   "version": "0.8.2",
-  "author": "Nejc",
+  "author": "Douglas Soares de Andrade",
   "license": "MIT",
   "description": "Subscription quota for Claude Code, Codex, OpenCode, Cursor, Grok, Antigravity, and Z.ai in an Omarchy bar panel.",
   "kinds": ["bar-widget"],

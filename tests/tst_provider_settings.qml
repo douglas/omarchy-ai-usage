@@ -8,7 +8,7 @@ TestCase {
 
   Repeater {
     id: entries
-    model: [{id: "io.github.nejcm.ai-usage", enabledProviders: ["claude", "codex", "opencode", "cursor"],
+    model: [{id: "io.github.douglas.ai-usage", enabledProviders: ["claude", "codex", "opencode", "cursor"],
       providerOrder: ["cursor", "codex", "claude"], hiddenProviders: ["codex"],
       warningState: {"claude:Session": {period: "t", fired: true}}}]
     delegate: Item {

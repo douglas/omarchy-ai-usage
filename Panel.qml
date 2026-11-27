@@ -9,8 +9,8 @@ import "Model.js" as Model
 // on the bar widget injected as hostWidget.
 Panel {
   id: root
-  moduleName: "io.github.nejcm.ai-usage"
-  ipcTarget: "io.github.nejcm.ai-usage"
+  moduleName: "io.github.douglas.ai-usage"
+  ipcTarget: "io.github.douglas.ai-usage"
   manageIpc: false
 
   property var anchorItem: null

@@ -8,7 +8,7 @@ import "Model.js" as Model
 // Owns the collector, preferences, and usage state shared with the panel.
 BarWidget {
   id: root
-  moduleName: "io.github.nejcm.ai-usage"
+  moduleName: "io.github.douglas.ai-usage"
 
   property var rows: []
   property var usage: null

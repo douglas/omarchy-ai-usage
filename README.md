@@ -54,9 +54,9 @@ Clone the repository into Omarchy's user plugin directory, then enable it:
 
 ```sh
 mkdir -p "$HOME/.config/omarchy/plugins"
-git clone https://github.com/nejcm/omarchy-ai-usage.git "$HOME/.config/omarchy/plugins/io.github.nejcm.ai-usage"
+git clone https://github.com/douglas/omarchy-ai-usage.git "$HOME/.config/omarchy/plugins/io.github.douglas.ai-usage"
 omarchy-shell shell rescanPlugins
-omarchy plugin enable io.github.nejcm.ai-usage --section right
+omarchy plugin enable io.github.douglas.ai-usage --section right
 ```
 
 Sign in through the coding tools you use, then click the usage widget. Claude
@@ -206,20 +206,20 @@ Some credential stores are not supported:
 For an installation cloned using the commands above:
 
 ```sh
-git -C "$HOME/.config/omarchy/plugins/io.github.nejcm.ai-usage" pull --ff-only
+git -C "$HOME/.config/omarchy/plugins/io.github.douglas.ai-usage" pull --ff-only
 omarchy-shell shell rescanPlugins
 ```
 
 To remove the widget from the bar without deleting the checkout or credentials:
 
 ```sh
-omarchy plugin disable io.github.nejcm.ai-usage
+omarchy plugin disable io.github.douglas.ai-usage
 ```
 
 To remove the installed plugin and its checkout:
 
 ```sh
-omarchy plugin remove io.github.nejcm.ai-usage
+omarchy plugin remove io.github.douglas.ai-usage
 ```
 
 ## Contributing and development
@@ -262,7 +262,7 @@ synchronously across monitors.
 ### Local development
 
 Clone the repository wherever you work, then symlink that checkout into
-`~/.config/omarchy/plugins/io.github.nejcm.ai-usage`. Rescan and enable it using
+`~/.config/omarchy/plugins/io.github.douglas.ai-usage`. Rescan and enable it using
 the installation commands above. Edit the checkout and use the existing shell
 to check the bar, usage panel, and settings. There is no build step or package
 manager setup.
