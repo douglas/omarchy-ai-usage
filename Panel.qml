@@ -132,7 +132,12 @@ Panel {
               textFormat: Text.PlainText
               id: updatedText
               visible: !root.settingsOpen && (root.refreshedAt !== "" || root.refreshing)
-              text: root.refreshing ? "refreshing…" : "Updated " + Model.updatedText(root.refreshedAt, root.nowMs)
+              text: {
+                var mtdUsd = root.hostWidget && root.hostWidget.usage && root.hostWidget.usage.windows && root.hostWidget.usage.windows.mtd
+                  ? Number(root.hostWidget.usage.windows.mtd.costUsd || 0) : 0
+                var base = root.refreshing ? "refreshing…" : "Updated " + Model.updatedText(root.refreshedAt, root.nowMs)
+                return mtdUsd > 0 ? ("MTD " + Model.formatUsd(mtdUsd) + " · " + base) : base
+              }
               color: root.dimForeground
               font.family: root.contentFontFamily
               font.pixelSize: Style.font.caption
@@ -311,6 +316,11 @@ Panel {
                 delegate: Column {
                   id: card
                   required property var modelData
+                  readonly property var mtdInfo: Model.mtdForProvider(root.hostWidget ? root.hostWidget.usage : null, card.modelData.provider)
+                  readonly property bool hasMtd: !!mtdInfo && (mtdInfo.costUsd > 0 || mtdInfo.models.length > 0)
+                  property bool mtdExpanded: false
+                  readonly property var visibleMtdModels: mtdInfo ? (mtdExpanded ? mtdInfo.models : mtdInfo.models.slice(0, 6)) : []
+                  readonly property int extraMtdModels: mtdInfo ? Math.max(0, mtdInfo.models.length - 6) : 0
                   width: content.width
                   spacing: Style.space(4)
 
@@ -334,7 +344,7 @@ Panel {
                       id: nameText
                       anchors.left: nameLogo.right
                       anchors.leftMargin: Style.space(8)
-                      text: card.modelData.name
+                      text: card.modelData.name + (card.hasMtd ? " (MTD)" : "")
                       color: root.contentForeground
                       font.family: root.contentFontFamily
                       font.pixelSize: Style.font.subtitle
@@ -345,17 +355,78 @@ Panel {
                       textFormat: Text.PlainText
                       anchors.right: parent.right
                       anchors.verticalCenter: nameText.verticalCenter
-                      text: Model.planText(card.modelData)
+                      text: card.hasMtd ? Model.formatUsd(card.mtdInfo.costUsd) : Model.planText(card.modelData)
+                      color: card.hasMtd ? root.contentForeground : root.dimForeground
+                      font.family: root.contentFontFamily
+                      font.pixelSize: card.hasMtd ? Style.font.subtitle : Style.font.caption
+                      font.bold: card.hasMtd
+                    }
+                  }
+
+                  Column {
+                    visible: card.visibleMtdModels.length > 0
+                    width: parent.width
+                    leftPadding: Style.space(22)
+                    topPadding: Style.space(2)
+                    bottomPadding: Style.space(4)
+                    spacing: Style.space(3)
+
+                    Repeater {
+                      model: card.visibleMtdModels
+                      delegate: Item {
+                        required property var modelData
+                        width: parent.width - parent.leftPadding
+                        implicitHeight: Math.max(mtdModelName.implicitHeight, mtdModelCost.implicitHeight)
+
+                        Text {
+                          id: mtdModelName
+                          textFormat: Text.PlainText
+                          anchors.left: parent.left
+                          anchors.right: mtdModelCost.left
+                          anchors.rightMargin: Style.space(8)
+                          anchors.verticalCenter: parent.verticalCenter
+                          text: "• " + String(modelData.name || "unknown")
+                          color: root.dimForeground
+                          font.family: root.contentFontFamily
+                          font.pixelSize: Style.font.caption
+                          elide: Text.ElideRight
+                        }
+
+                        Text {
+                          id: mtdModelCost
+                          textFormat: Text.PlainText
+                          anchors.right: parent.right
+                          anchors.verticalCenter: parent.verticalCenter
+                          text: Model.formatUsd(modelData.costUsd)
+                          color: root.contentForeground
+                          font.family: root.contentFontFamily
+                          font.pixelSize: Style.font.caption
+                        }
+                      }
+                    }
+
+                    Text {
+                      visible: card.extraMtdModels > 0
+                      textFormat: Text.PlainText
+                      text: card.mtdExpanded
+                        ? "• Show less"
+                        : ("• +" + card.extraMtdModels + (card.extraMtdModels === 1 ? " more model" : " more models"))
                       color: root.dimForeground
                       font.family: root.contentFontFamily
                       font.pixelSize: Style.font.caption
+
+                      MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: card.mtdExpanded = !card.mtdExpanded
+                      }
                     }
                   }
 
                   Text {
                     textFormat: Text.PlainText
                     id: statusLine
-                    visible: Model.statusText(card.modelData) !== ""
+                    visible: !card.hasMtd && Model.statusText(card.modelData) !== ""
                     width: parent.width
                     text: Model.statusText(card.modelData)
                     color: root.dimForeground

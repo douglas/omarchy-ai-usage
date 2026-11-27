@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 from support import PAST_EXP, ProviderCase, write
-from local_usage import pricing, report, scan
+from local_usage import fireworks as local_fireworks, pricing, report, scan
 from providers import antigravity, claude, codex, common
 
 
@@ -75,6 +75,27 @@ class PricingAndImprovementsTests(ProviderCase):
         row = claude.collect(fake_request, self.home, {"OMARCHY_AI_USAGE_READONLY_CREDS": "1"})
         self.assertEqual(row["status"], common.EXPIRED)
         self.assertEqual(called, [])
+
+    def test_local_fireworks_query_and_mtd_window(self):
+        now = time.time()
+        iso = time.strftime("%Y-%m-%dT12:00:00Z", time.gmtime(now))
+        write(self.home, ".cache/omarchy/agent-usage/fireworks-usage-test.json", {
+            "serverlessCosts": [{
+                "startTime": iso,
+                "modelName": "accounts/fireworks/models/kimi-k3",
+                "uncachedPromptTokens": "1000000",
+                "cachedPromptTokens": "0",
+                "completionTokens": "1000000",
+            }]
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            conn = scan.open_database(os.path.join(tmp, "usage.db"))
+            scan.scan(conn, [local_fireworks.query(self.home, {"XDG_CACHE_HOME": os.path.join(self.home, ".cache")})], now=now)
+            windows = report.windows(conn, now, ["fireworks"], overrides={})
+            conn.close()
+            self.assertIn("mtd", windows)
+            self.assertAlmostEqual(windows["mtd"]["costUsd"], 3.1)
+            self.assertEqual(windows["mtd"]["models"][0]["name"], "kimi-k3")
 
 
 if __name__ == "__main__":

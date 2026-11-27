@@ -30,10 +30,10 @@ var SETTING_DEFAULTS = {
   localUsage: true,
   usageWindow: "7d"
 }
-var USAGE_WINDOWS = ["today", "7d", "30d", "6m", "1y"]
-var USAGE_WINDOW_DAYS = { today: 1, "7d": 7, "30d": 30, "6m": 183, "1y": 365 }
+var USAGE_WINDOWS = ["today", "7d", "30d", "6m", "1y", "mtd"]
+var USAGE_WINDOW_DAYS = { today: 1, mtd: 30, "7d": 7, "30d": 30, "6m": 183, "1y": 365 }
 var USAGE_PROVIDER_COLORS = { claude: "#d97757", codex: "#10a37f", opencode: "#8b5cf6", fireworks: "#a855f7" }
-var USAGE_PROVIDERS = ["claude", "codex", "opencode", "antigravity"]
+var USAGE_PROVIDERS = ["claude", "codex", "opencode", "antigravity", "fireworks"]
 
 function providerList(value) {
   return value && typeof value === "object" && typeof value.length === "number" ? Array.prototype.slice.call(value) : []
@@ -504,6 +504,7 @@ function share(value, total) {
 }
 
 function usageFooter(name) {
+  if (name === "mtd") return "Local logs \u00b7 month to date"
   if (name === "6m") return "Local logs \u00b7 last 6 months"
   if (name === "1y") return "Local logs \u00b7 last year"
   var days = USAGE_WINDOW_DAYS[name] || 7
@@ -525,4 +526,22 @@ function formatUsd(value) {
   var parts = amount.toFixed(2).split(".")
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",")
   return "$" + parts.join(".")
+}
+
+function mtdForProvider(usage, providerId) {
+  if (!usage || !usage.windows || !usage.windows.mtd) return null
+  var mtd = usage.windows.mtd
+  var summary = findProvider(mtd.providers, providerId)
+  var models = []
+  var all = Array.isArray(mtd.models) ? mtd.models : []
+  for (var i = 0; i < all.length; i++) {
+    if (all[i] && all[i].provider === providerId) models.push(all[i])
+  }
+  models.sort(function(a, b) {
+    var diff = Number(b.costUsd || 0) - Number(a.costUsd || 0)
+    return diff !== 0 ? diff : Number(b.tokens || 0) - Number(a.tokens || 0)
+  })
+  var costUsd = summary ? Number(summary.costUsd || 0) : 0
+  if (costUsd <= 0 && models.length === 0) return null
+  return { costUsd: costUsd, models: models }
 }

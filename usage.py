@@ -18,6 +18,7 @@ import providers
 import local_usage.antigravity
 import local_usage.claude
 import local_usage.codex
+import local_usage.fireworks
 import local_usage.opencode
 import local_usage.pricing
 import local_usage.report
@@ -27,7 +28,7 @@ from providers import common
 TIMEOUT = 10
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 USAGE_SOURCES = {"claude": local_usage.claude.source, "codex": local_usage.codex.source, "opencode": local_usage.opencode.query,
-                "antigravity": local_usage.antigravity.query}
+                "antigravity": local_usage.antigravity.query, "fireworks": local_usage.fireworks.query}
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

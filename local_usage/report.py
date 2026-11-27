@@ -34,12 +34,16 @@ GROUP BY 1, 2
 
 
 def windows(connection, now, providers=None, overrides=None) -> dict:
-    """The today, 7d, 30d, 6m and 1y windows, aggregated from the cache."""
+    """The today, mtd, 7d, 30d, 6m and 1y windows, aggregated from the cache."""
     if overrides is None:
         overrides = pricing.load_overrides()
+    today = date.fromtimestamp(now)
+    mtd_span = (today - today.replace(day=1)).days
     connection.execute("BEGIN")
     try:
-        return {name: _window(connection, now, span, providers, overrides) for name, span in WINDOWS}
+        out = {name: _window(connection, now, span, providers, overrides) for name, span in WINDOWS}
+        out["mtd"] = _window(connection, now, mtd_span, providers, overrides)
+        return out
     finally:
         connection.execute("COMMIT")
 

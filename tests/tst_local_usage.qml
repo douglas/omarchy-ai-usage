@@ -127,7 +127,7 @@ Item {
     function initTestCase() {
       compare(Model.SETTING_DEFAULTS.localUsage, true)
       compare(Model.SETTING_DEFAULTS.usageWindow, "7d")
-      compare(Model.USAGE_WINDOWS, ["today", "7d", "30d", "6m", "1y"])
+      compare(Model.USAGE_WINDOWS, ["today", "7d", "30d", "6m", "1y", "mtd"])
       compare(Model.USAGE_WINDOW_DAYS["6m"], 183)
       compare(Model.USAGE_WINDOW_DAYS["1y"], 365)
       compare(Model.usageWindowName("today"), "today")
@@ -147,7 +147,7 @@ Item {
       compare(Model.compactNumber(37000000), "37M")
       compare(Model.share(25, 100), "25%")
       compare(Model.share(0, 0), "0%")
-      compare(Model.USAGE_PROVIDERS, ["claude", "codex", "opencode", "antigravity"])
+      compare(Model.USAGE_PROVIDERS, ["claude", "codex", "opencode", "antigravity", "fireworks"])
       compare(Model.localUsageProviders(["codex", "cursor", "claude"]), ["claude", "codex"])
       compare(Model.localUsageProviders([]), [])
       compare(Model.localUsageProviders(undefined), [])
@@ -483,11 +483,13 @@ Item {
     }
 
     function test_window_options_include_long_windows() {
-      compare(windowSelector().options.length, 5)
+      compare(windowSelector().options.length, 6)
       compare(windowSelector().options[3].value, "6m")
       compare(windowSelector().options[3].label, "6M")
       compare(windowSelector().options[4].value, "1y")
       compare(windowSelector().options[4].label, "1Y")
+      compare(windowSelector().options[5].value, "mtd")
+      compare(windowSelector().options[5].label, "MTD")
 
       panelHost.settings = {}
       panelHost.localUsage = true

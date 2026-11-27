@@ -82,8 +82,10 @@ def golden_document():
     year = dict(month, days=zero_weeks("2025-10-04", 52, ["claude", "codex", "opencode"]))
     year["days"][-2]["providers"] = {"claude": 0, "codex": 0, "opencode": 11}
     year["days"][-1]["providers"] = {"claude": 361, "codex": 1050, "opencode": 0}
+    mtd = dict(week, days=zero_days("2026-10-01", 2, ["claude", "codex"]))
+    mtd["days"][0]["providers"] = {"claude": 361, "codex": 1050}
     return {"usage": {"scanning": False, "windows": {"today": EMPTY, "7d": week, "30d": month,
-                                                    "6m": half, "1y": year}}}
+                                                    "6m": half, "1y": year, "mtd": mtd}}}
 
 
 class ReportCase(unittest.TestCase):
