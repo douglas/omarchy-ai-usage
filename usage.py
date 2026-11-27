@@ -19,11 +19,13 @@ import local_usage.antigravity
 import local_usage.claude
 import local_usage.codex
 import local_usage.opencode
+import local_usage.pricing
 import local_usage.report
 import local_usage.scan
 from providers import common
 
 TIMEOUT = 10
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 USAGE_SOURCES = {"claude": local_usage.claude.source, "codex": local_usage.codex.source, "opencode": local_usage.opencode.query,
                 "antigravity": local_usage.antigravity.query}
 
@@ -37,8 +39,11 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def request(method: str, url: str, hosts, headers: dict, body=None, timeout: float = TIMEOUT, error_body: bool = False):
-    """One allow-listed, non-redirecting HTTP call returning a bounded Response."""
-    if urlsplit(url).hostname not in hosts:
+    """One allow-listed, non-redirecting HTTPS call returning a bounded Response."""
+    parsed = urlsplit(url)
+    if parsed.scheme != "https":
+        return common.Response(0, None, "scheme-not-allowed")
+    if parsed.hostname not in hosts:
         return common.Response(0, None, "host-not-allowed")
     # urllib's default User-Agent is blocked by OpenCode's WAF.
     merged = {"User-Agent": "omarchy-ai-usage/1.0", "Accept": "application/json"}
@@ -49,7 +54,9 @@ def request(method: str, url: str, hosts, headers: dict, body=None, timeout: flo
     try:
         http_request = urllib.request.Request(url, data=body, method=method, headers=merged)
         with _OPENER.open(http_request, timeout=timeout) as response:
-            raw = response.read()
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_BYTES:
+                return common.Response(0, None, "response-too-large")
             try:
                 data = json.loads(raw.decode("utf-8", "replace"))
             except ValueError:
@@ -100,7 +107,8 @@ def usage_document(home: str, env: dict, select=None) -> dict:
     try:
         result = local_usage.scan.scan(connection, [USAGE_SOURCES[provider](home, env) for provider in selected],
                                        now=moment, budget=local_usage.scan.BUDGET_BYTES)
-        available = local_usage.report.windows(connection, moment, selected)
+        overrides = local_usage.pricing.load_overrides(home, env)
+        available = local_usage.report.windows(connection, moment, selected, overrides=overrides)
     finally:
         connection.close()
     return {"scanning": result.pending, "windows": available}

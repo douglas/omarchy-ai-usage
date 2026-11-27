@@ -9,7 +9,8 @@ var PROVIDER_INFO = {
   cursor: { name: "Cursor", logo: "cursor", mono: true, cli: "cursor-agent" },
   grok: { name: "Grok", logo: "grok", mono: true, cli: "grok" },
   antigravity: { name: "Antigravity", logo: "antigravity", mono: false, cli: "agy" },
-  zai: { name: "Z.ai", logo: "z.ai", mono: true, cli: "chelper" }
+  zai: { name: "Z.ai", logo: "z.ai", mono: true, cli: "chelper" },
+  fireworks: { name: "Fireworks", logo: "fireworks", mono: false, cli: "firectl" }
 }
 var PROVIDERS = Object.keys(PROVIDER_INFO)
 var REFRESH_MINUTES = [1, 2, 3, 5, 10, 15, 30, 60]
@@ -30,7 +31,7 @@ var SETTING_DEFAULTS = {
 }
 var USAGE_WINDOWS = ["today", "7d", "30d", "6m", "1y"]
 var USAGE_WINDOW_DAYS = { today: 1, "7d": 7, "30d": 30, "6m": 183, "1y": 365 }
-var USAGE_PROVIDER_COLORS = { claude: "#d97757", codex: "#10a37f", opencode: "#8b5cf6" }
+var USAGE_PROVIDER_COLORS = { claude: "#d97757", codex: "#10a37f", opencode: "#8b5cf6", fireworks: "#a855f7" }
 var USAGE_PROVIDERS = ["claude", "codex", "opencode", "antigravity"]
 
 function providerList(value) {
@@ -113,6 +114,8 @@ var ERROR_TEXT = {
   "network": "Network error",
   "timeout": "Request timed out",
   "host-not-allowed": "Blocked provider host",
+  "scheme-not-allowed": "Blocked non-HTTPS URL",
+  "response-too-large": "Response too large",
   "invalid-auth": "Invalid credentials",
   "invalid-request": "Invalid request",
   "malformed-auth": "Credentials unreadable",
@@ -513,4 +516,12 @@ function usageWindowName(value) {
 function dayLabel(iso) {
   var parts = String(iso || "").split("-")
   return parts.length === 3 ? Number(parts[1]) + "/" + Number(parts[2]) : ""
+}
+
+function formatUsd(value) {
+  var amount = Number(value)
+  if (!isFinite(amount) || amount < 0) amount = 0
+  var parts = amount.toFixed(2).split(".")
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+  return "$" + parts.join(".")
 }

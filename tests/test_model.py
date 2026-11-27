@@ -33,12 +33,12 @@ assert.deepEqual(providerOrder(reset.providerOrder), PROVIDERS);
 assert.deepEqual(enabledInOrder(providerOrder(reset.providerOrder), reset.enabledProviders), DEFAULT_ENABLED);
 assert.deepEqual(selectedProviders(reset.enabledProviders, reset.hiddenProviders), DEFAULT_ENABLED);
 const order = providerOrder(saved.providerOrder);
-assert.deepEqual(order, ["cursor", "codex", "claude", "opencode", "grok", "antigravity", "zai"]);
-assert.deepEqual(moveItem(order, "zai", 0), ["zai", "cursor", "codex", "claude", "opencode", "grok", "antigravity"]);
-assert.deepEqual(moveItem(order, "claude", 0), ["claude", "cursor", "codex", "opencode", "grok", "antigravity", "zai"]);
-assert.deepEqual(moveItem(order, "cursor", 2), ["codex", "claude", "cursor", "opencode", "grok", "antigravity", "zai"]);
+assert.deepEqual(order, ["cursor", "codex", "claude", "opencode", "grok", "antigravity", "zai", "fireworks"]);
+assert.deepEqual(moveItem(order, "zai", 0), ["zai", "cursor", "codex", "claude", "opencode", "grok", "antigravity", "fireworks"]);
+assert.deepEqual(moveItem(order, "claude", 0), ["claude", "cursor", "codex", "opencode", "grok", "antigravity", "zai", "fireworks"]);
+assert.deepEqual(moveItem(order, "cursor", 2), ["codex", "claude", "cursor", "opencode", "grok", "antigravity", "zai", "fireworks"]);
 assert.deepEqual(moveItem(order, "cursor", -1), order);
-assert.deepEqual(moveItem(order, "grok", 99), ["cursor", "codex", "claude", "opencode", "antigravity", "zai", "grok"]);
+assert.deepEqual(moveItem(order, "grok", 99), ["cursor", "codex", "claude", "opencode", "antigravity", "zai", "fireworks", "grok"]);
 assert.deepEqual(moveItem(order, "missing", 0), order);
 assert.deepEqual(moveItem(saved.providerOrder, "claude", 0), ["claude", "cursor", "codex"]);
 const seqOrder = {0: "cursor", 1: "codex", 2: "claude", length: 3};
@@ -80,9 +80,9 @@ assert.equal(restoreCache(JSON.stringify({refreshedAt:"2026-10-12T10:00:00Z", ro
         source = model_source()
         script = source + """
 const assert = require("node:assert/strict");
-assert.deepEqual(providerOrder(["cursor", "bad", "cursor"]), ["cursor", "claude", "codex", "opencode", "grok", "antigravity", "zai"]);
+assert.deepEqual(providerOrder(["cursor", "bad", "cursor"]), ["cursor", "claude", "codex", "opencode", "grok", "antigravity", "zai", "fireworks"]);
 assert.deepEqual(providerOrder(null), PROVIDERS);
-assert.deepEqual(selectedProviders(PROVIDERS, ["claude", "cursor"]), ["codex", "opencode", "grok", "antigravity", "zai"]);
+assert.deepEqual(selectedProviders(PROVIDERS, ["claude", "cursor"]), ["codex", "opencode", "grok", "antigravity", "zai", "fireworks"]);
 assert.deepEqual(selectedProviders(PROVIDERS, PROVIDERS), []);
 assert.deepEqual(selectedProviders(PROVIDERS, {}), PROVIDERS);
 assert.deepEqual(selectedProviders(PROVIDERS, null), PROVIDERS);
@@ -264,15 +264,15 @@ assert.equal(TROUBLESHOOTING_URL, "https://github.com/nejcm/omarchy-ai-usage#tro
         source = model_source()
         script = source + """
 const assert = require("node:assert/strict");
-assert.deepEqual(PROVIDERS, ["claude", "codex", "opencode", "cursor", "grok", "antigravity", "zai"]);
+assert.deepEqual(PROVIDERS, ["claude", "codex", "opencode", "cursor", "grok", "antigravity", "zai", "fireworks"]);
 assert.deepEqual(PROVIDERS.map(id => PROVIDER_INFO[id].name),
-  ["Claude Code", "Codex", "OpenCode", "Cursor", "Grok", "Antigravity", "Z.ai"]);
+  ["Claude Code", "Codex", "OpenCode", "Cursor", "Grok", "Antigravity", "Z.ai", "Fireworks"]);
 assert.deepEqual(PROVIDERS.map(id => logo(id, false)),
-  ["claude.svg", "chatgpt.svg", "opencode.svg", "cursor.svg", "grok.svg", "antigravity.svg", "z.ai.svg"]);
+  ["claude.svg", "chatgpt.svg", "opencode.svg", "cursor.svg", "grok.svg", "antigravity.svg", "z.ai.svg", "fireworks.svg"]);
 assert.deepEqual(PROVIDERS.map(id => logo(id, true)),
-  ["claude.white.svg", "chatgpt.white.svg", "opencode.white.svg", "cursor.white.svg", "grok.white.svg", "antigravity.white.svg", "z.ai.white.svg"]);
+  ["claude.white.svg", "chatgpt.white.svg", "opencode.white.svg", "cursor.white.svg", "grok.white.svg", "antigravity.white.svg", "z.ai.white.svg", "fireworks.white.svg"]);
 assert.deepEqual(PROVIDERS.map(panelLogo),
-  ["claude.svg", "chatgpt.white.svg", "opencode.white.svg", "cursor.white.svg", "grok.white.svg", "antigravity.svg", "z.ai.white.svg"]);
+  ["claude.svg", "chatgpt.white.svg", "opencode.white.svg", "cursor.white.svg", "grok.white.svg", "antigravity.svg", "z.ai.white.svg", "fireworks.svg"]);
 assert.equal(logo("unknown", true), "");
 assert.equal(panelLogo("unknown"), "");
 """

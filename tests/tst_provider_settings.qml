@@ -19,7 +19,7 @@ TestCase {
   function test_restart() {
     var saved = entries.itemAt(0).modelData
     var order = Model.providerOrder(saved.providerOrder)
-    compare(order, ["cursor", "codex", "claude", "opencode", "grok", "antigravity", "zai"])
+    compare(order, ["cursor", "codex", "claude", "opencode", "grok", "antigravity", "zai", "fireworks"])
     var enabled = Model.enabledInOrder(order, saved.enabledProviders)
     compare(enabled, ["cursor", "codex", "claude", "opencode"])
     compare(Model.selectedProviders(enabled, saved.hiddenProviders), ["cursor", "claude", "opencode"])
@@ -49,9 +49,9 @@ TestCase {
     compare(Model.moveItem(saved.providerOrder, "claude", 0), ["claude", "cursor", "codex"])
     compare(saved.providerOrder, ["cursor", "codex", "claude"])
     var order = Model.providerOrder(saved.providerOrder)
-    compare(Model.moveItem(order, "zai", 0), ["zai", "cursor", "codex", "claude", "opencode", "grok", "antigravity"])
+    compare(Model.moveItem(order, "zai", 0), ["zai", "cursor", "codex", "claude", "opencode", "grok", "antigravity", "fireworks"])
     compare(Model.moveItem(order, "cursor", -1), order)
-    compare(Model.moveItem(order, "grok", 99), ["cursor", "codex", "claude", "opencode", "antigravity", "zai", "grok"])
+    compare(Model.moveItem(order, "grok", 99), ["cursor", "codex", "claude", "opencode", "antigravity", "zai", "fireworks", "grok"])
     compare(Model.moveItem(order, "missing", 0), order)
   }
 

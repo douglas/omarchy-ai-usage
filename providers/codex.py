@@ -101,6 +101,20 @@ def parse(payload: dict) -> list:
         metric = common.metric(label, pct, reset, seconds / 60 if seconds and seconds > 0 else None)
         if metric:
             metrics.append(metric)
+
+    spend = payload.get("spend_limit")
+    if isinstance(spend, dict):
+        pct = common.percent(spend.get("used_percent"))
+        if pct is None:
+            used = common.number(spend.get("used"))
+            limit = common.number(spend.get("limit"))
+            if used is not None and limit is not None and limit > 0:
+                pct = common.percent(used / limit * 100.0)
+        reset = common.reset_iso(spend.get("reset_at") or spend.get("resets_at"))
+        seconds = common.number(spend.get("limit_window_seconds"))
+        metric = common.metric("Spend limit", pct, reset, seconds / 60 if seconds and seconds > 0 else None)
+        if metric:
+            metrics.append(metric)
     return metrics
 
 

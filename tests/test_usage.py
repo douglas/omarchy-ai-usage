@@ -53,10 +53,37 @@ class MainEntryTests(ProviderCase):
 
 
 class TransportTests(unittest.TestCase):
+    def test_scheme_must_be_https(self):
+        response = usage.request("GET", "http://api.anthropic.com/x", ("api.anthropic.com",), {})
+        self.assertEqual(response.status, 0)
+        self.assertEqual(response.error, "scheme-not-allowed")
+
     def test_host_allow_list(self):
         response = usage.request("GET", "https://example.com/x", ("api.anthropic.com",), {})
         self.assertEqual(response.status, 0)
         self.assertEqual(response.error, "host-not-allowed")
+
+    def test_response_size_is_bounded(self):
+        class FakeResponse:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, n=-1): return b"x" * (usage.MAX_RESPONSE_BYTES + 1 if n < 0 else n)
+
+        with mock.patch.object(usage._OPENER, "open", return_value=FakeResponse()):
+            response = usage.request("GET", "https://api.anthropic.com/x", ("api.anthropic.com",), {})
+        self.assertEqual(response.status, 0)
+        self.assertEqual(response.error, "response-too-large")
+
+    def test_cache_database_uses_private_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = os.path.join(tmp, "omarchy-ai-usage", "usage.db")
+            conn = usage.local_usage.scan.open_database(db_path)
+            conn.close()
+            dir_mode = os.stat(os.path.dirname(db_path)).st_mode & 0o777
+            file_mode = os.stat(db_path).st_mode & 0o777
+            self.assertEqual(dir_mode, 0o700)
+            self.assertEqual(file_mode, 0o600)
 
     def test_header_injection_is_bounded(self):
         response = usage.request("GET", "https://api.anthropic.com/x", ("api.anthropic.com",),
@@ -137,6 +164,7 @@ class SharedTests(unittest.TestCase):
             write(home, ".gemini/antigravity-cli/antigravity-oauth-token",
                   {"token": {"access_token": "t", "expiry": "2030-01-01T00:00:00Z"}, "auth_method": "consumer"})
             write(home, ".chelper/config.yaml", "api_key: SECRET-KEY\n")
+            write(home, ".fireworks/auth.ini", "[default]\napi_key = fw-key\naccount_id = fw-acct\n")
             routes = {
                 "api.anthropic.com": common.Response(200, load("claude_usage.json")),
                 "chatgpt.com": common.Response(200, load("codex_usage.json")),
@@ -147,6 +175,7 @@ class SharedTests(unittest.TestCase):
                 "settings": common.Response(200, {"subscription_tier_display": "SuperGrok Heavy"}),
                 "daily-cloudcode-pa.googleapis.com": common.Response(200, load("antigravity_usage.json")),
                 "api.z.ai": common.Response(200, load("zai_quota.json")),
+                "api.fireworks.ai": common.Response(200, {"subtotal": {"units": "12", "nanos": 0}}),
             }
 
             def router(method, url, hosts, headers, body=None, error_body=False):
@@ -154,7 +183,7 @@ class SharedTests(unittest.TestCase):
                 return routes.get(host) or routes.get(url.rsplit("/", 1)[-1]) or common.Response(0, None, "network")
 
             rows = usage.collect_all(home, {}, router)
-            self.assertEqual([r["provider"] for r in rows], ["claude", "codex", "opencode", "cursor", "grok", "antigravity", "zai"])
+            self.assertEqual([r["provider"] for r in rows], ["claude", "codex", "opencode", "cursor", "grok", "antigravity", "zai", "fireworks"])
             self.assertTrue(all(r["status"] == common.OK for r in rows))
             json.dumps({"providers": rows})
 

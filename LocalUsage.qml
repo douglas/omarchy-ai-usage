@@ -166,6 +166,7 @@ Column {
     spacing: Style.space(2)
 
     Text {
+      textFormat: Text.PlainText
       text: cell.value
       color: root.foreground
       font.family: root.fontFamily
@@ -174,6 +175,7 @@ Column {
     }
 
     Text {
+      textFormat: Text.PlainText
       text: cell.label
       color: root.dimForeground
       font.family: root.fontFamily
@@ -220,6 +222,7 @@ Column {
   }
 
   Text {
+    textFormat: Text.PlainText
     visible: root.usageMessage !== ""
     width: parent.width
     text: root.usageMessage
@@ -251,10 +254,12 @@ Column {
     onClicked: root.usageFilter = ""
   }
 
-  Row {
+  Flow {
     visible: root.usageWindow !== null && root.usageToolFound
-    spacing: Style.space(16)
+    width: parent.width
+    spacing: Style.space(14)
 
+    StatCell { label: "est. spend"; value: Model.formatUsd(root.usageSummary ? root.usageSummary.costUsd : 0) }
     StatCell { label: "tokens"; value: Model.compactNumber(root.usageSummary ? root.usageSummary.tokens : 0) }
     StatCell { label: "output"; value: Model.compactNumber(root.usageSummary ? root.usageSummary.output : 0) }
     StatCell { label: "sessions"; value: String(root.usageSummary ? root.usageSummary.sessions : 0) }
@@ -308,6 +313,7 @@ Column {
       height: dayAxisLeft.implicitHeight
 
       Text {
+        textFormat: Text.PlainText
         id: dayAxisLeft
         anchors.left: parent.left
         text: root.usageDays.length > 0 ? Model.dayLabel(root.usageDays[0].date) : ""
@@ -317,6 +323,7 @@ Column {
       }
 
       Text {
+        textFormat: Text.PlainText
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.usageDays.length > 0 ? Model.dayLabel(root.usageDays[Math.floor(root.usageDays.length / 2)].date) : ""
         color: root.dimForeground
@@ -325,6 +332,7 @@ Column {
       }
 
       Text {
+        textFormat: Text.PlainText
         anchors.right: parent.right
         text: "now"
         color: root.dimForeground
@@ -374,6 +382,7 @@ Column {
         }
 
         Text {
+          textFormat: Text.PlainText
           id: toolValue
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
@@ -470,6 +479,7 @@ Column {
           }
 
           Text {
+            textFormat: Text.PlainText
             id: modelValue
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -486,7 +496,11 @@ Column {
           anchors.left: parent.left
           anchors.leftMargin: Style.space(16)
           anchors.right: parent.right
-          text: Model.PROVIDER_INFO[modelRow.modelData.provider] ? Model.PROVIDER_INFO[modelRow.modelData.provider].name : modelRow.modelData.provider
+          text: {
+            var pname = Model.PROVIDER_INFO[modelRow.modelData.provider] ? Model.PROVIDER_INFO[modelRow.modelData.provider].name : modelRow.modelData.provider
+            var cost = Number(modelRow.modelData.costUsd || 0)
+            return cost > 0 ? (pname + " · " + Model.formatUsd(cost)) : pname
+          }
           textFormat: Text.PlainText
           elide: Text.ElideRight
           color: root.dimForeground
@@ -530,6 +544,7 @@ Column {
         height: Math.max(breakdownLabel.implicitHeight, breakdownValue.implicitHeight)
 
         Text {
+          textFormat: Text.PlainText
           id: breakdownLabel
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
@@ -540,6 +555,7 @@ Column {
         }
 
         Text {
+          textFormat: Text.PlainText
           id: breakdownValue
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
@@ -557,6 +573,7 @@ Column {
   }
 
   Text {
+    textFormat: Text.PlainText
     visible: root.usageWindow !== null && root.usageToolFound
     width: parent.width
     text: Model.usageFooter(root.usageWindowName)

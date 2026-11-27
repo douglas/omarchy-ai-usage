@@ -467,6 +467,10 @@ def _live_plan(request, token: str, fallback: str) -> str:
     return plan_label({"rateLimitTier": organization.get("rate_limit_tier"), "subscriptionType": kind}) or fallback
 
 
+def _readonly_creds(env: dict) -> bool:
+    return str(env.get("OMARCHY_AI_USAGE_READONLY_CREDS") or "").strip().lower() in ("1", "true", "yes")
+
+
 def collect(request, home: str, env: dict) -> dict:
     oauth, code, path = read_credentials(home, env)
     if code == common.NOT_SIGNED_IN:
@@ -481,6 +485,8 @@ def collect(request, home: str, env: dict) -> dict:
 
     response = None if expired else _usage(request, token)
     if expired or response.status == 401:
+        if _readonly_creds(env):
+            return common.row(PROVIDER, common.EXPIRED, plan=plan, error="auth-expired")
         refreshed, error = _refresh_locked(request, path, oauth, refresh_token)
         row = _refresh_result(error, plan)
         if row:

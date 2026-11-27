@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shutil
 import urllib.parse
 import subprocess
 from datetime import datetime, timedelta, timezone
@@ -160,6 +162,58 @@ def _headers(token: str) -> dict:
     }
 
 
+def _parse_cli_usage(output: str) -> list:
+    """Parse `agy -p /usage` TSV/TTY output as a fallback if the direct UA stops returning Gemini pools."""
+    pattern = re.compile(
+        r"^Gemini Models\s+(Weekly|Five Hour)\s+Limit Remaining\s+(\d+(?:\.\d+)?)%\s+(\S+(?:\s+\d{2}:\d{2})?)",
+        re.IGNORECASE,
+    )
+    found = {}
+    for line in output.splitlines():
+        match = pattern.match(line.strip())
+        if not match:
+            continue
+        kind = match.group(1).lower()
+        remaining = common.percent(match.group(2))
+        if remaining is None:
+            continue
+        used = common.percent(100.0 - remaining)
+        raw_ts = match.group(3).strip()
+        reset = common.reset_iso(raw_ts) if "T" in raw_ts else ""
+        if not reset and " " in raw_ts:
+            try:
+                dt = datetime.strptime(raw_ts, "%Y-%m-%d %H:%M")
+                if dt.year >= 2000:
+                    reset = dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+            except ValueError:
+                reset = ""
+        if kind == "weekly":
+            found["weekly"] = common.metric("Gemini Weekly", used, reset, 7 * 24 * 60)
+        else:
+            found["5h"] = common.metric("Gemini", used, reset, 5 * 60)
+    return [m for key in ("5h", "weekly") if (m := found.get(key))]
+
+
+def _cli_fallback(home: str, env: dict) -> list:
+    agy_bin = shutil.which("agy", path=env.get("PATH"))
+    if not agy_bin:
+        for candidate in (
+            os.path.join(home, ".local", "share", "mise", "installs", "antigravity-cli", "latest", "agy"),
+            os.path.join(home, ".local", "share", "mise", "shims", "agy"),
+        ):
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                agy_bin = candidate
+                break
+    if not agy_bin:
+        return []
+    try:
+        result = subprocess.run([agy_bin, "-p", "/usage"], stdin=subprocess.DEVNULL, capture_output=True,
+                                encoding="utf-8", errors="replace", env=env, timeout=12)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return _parse_cli_usage(result.stdout) if result.returncode == 0 else []
+
+
 def collect(request, home: str, env: dict) -> dict:
     credentials, code = read_credentials(home, env)
     if code == common.NOT_SIGNED_IN:
@@ -185,4 +239,9 @@ def collect(request, home: str, env: dict) -> dict:
         if not _is_untracked(response.data, datetime.now(timezone.utc)):
             break
 
-    return common.finish(PROVIDER, parse(response.data))
+    metrics = parse(response.data)
+    if not any(m["label"].startswith("Gemini") for m in metrics):
+        fallback = _cli_fallback(home, env)
+        if fallback:
+            metrics = fallback + metrics
+    return common.finish(PROVIDER, metrics)

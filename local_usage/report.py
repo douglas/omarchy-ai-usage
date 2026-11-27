@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from . import pricing
+
 WINDOWS = (("today", 0), ("7d", 6), ("30d", 29), ("6m", 182), ("1y", 364))
 SUMMARY = """
 SELECT provider, sum(input + cache_write + output + reasoning), sum(output + reasoning),
@@ -17,7 +19,8 @@ SELECT DISTINCT provider, session FROM events
 WHERE date(ts, 'unixepoch', 'localtime') >= ? AND date(ts, 'unixepoch', 'localtime') <= ?
 """
 MODELS = """
-SELECT provider, model, sum(input + cache_write + output + reasoning)
+SELECT provider, model, sum(input + cache_write + output + reasoning),
+       sum(input), sum(cache_read), sum(cache_write), sum(output + reasoning)
 FROM events
 WHERE date(ts, 'unixepoch', 'localtime') >= ? AND date(ts, 'unixepoch', 'localtime') <= ?
 GROUP BY provider, model
@@ -30,16 +33,18 @@ GROUP BY 1, 2
 """
 
 
-def windows(connection, now, providers=None) -> dict:
+def windows(connection, now, providers=None, overrides=None) -> dict:
     """The today, 7d, 30d, 6m and 1y windows, aggregated from the cache."""
+    if overrides is None:
+        overrides = pricing.load_overrides()
     connection.execute("BEGIN")
     try:
-        return {name: _window(connection, now, span, providers) for name, span in WINDOWS}
+        return {name: _window(connection, now, span, providers, overrides) for name, span in WINDOWS}
     finally:
         connection.execute("COMMIT")
 
 
-def _window(connection, now, span, providers):
+def _window(connection, now, span, providers, overrides):
     first = date.fromtimestamp(now) - timedelta(days=span)
     start, end = str(first), str(date.fromtimestamp(now))
     stats = [row for row in connection.execute(SUMMARY, (start, end)) if _wanted(row[0], providers)]
@@ -55,15 +60,22 @@ def _window(connection, now, span, providers):
     for provider, _session in connection.execute(SESSIONS, (start, end)):
         if _wanted(provider, providers):
             sessions[provider] = sessions.get(provider, 0) + 1
-    models = [{"name": row[1], "provider": row[0], "tokens": row[2]}
-              for row in connection.execute(MODELS, (start, end)) if _wanted(row[0], providers)]
+    models = []
+    provider_costs = {}
+    for row in connection.execute(MODELS, (start, end)):
+        if not _wanted(row[0], providers):
+            continue
+        cost = pricing.estimate_cost(row[0], row[1], row[3], row[6], row[4], row[5], overrides)
+        provider_costs[row[0]] = provider_costs.get(row[0], 0.0) + cost
+        models.append({"name": row[1], "provider": row[0], "tokens": row[2], "costUsd": round(cost, 2)})
     window = {
         "tokens": sum(row[1] for row in stats),
         "output": sum(row[2] for row in stats),
         "sessions": sum(sessions.values()),
+        "costUsd": round(sum(provider_costs.values()), 2),
         "cacheHit": breakdown["cacheRead"] / denominator if denominator else 0.0,
         "breakdown": breakdown,
-        "providers": sorted((_provider_summary(row, sessions) for row in stats),
+        "providers": sorted((_provider_summary(row, sessions, provider_costs) for row in stats),
                             key=lambda entry: (-entry["tokens"], entry["id"])),
         "models": sorted(models, key=lambda entry: (-entry["tokens"], entry["provider"], entry["name"])),
     }
@@ -72,7 +84,7 @@ def _window(connection, now, span, providers):
     return window
 
 
-def _provider_summary(row, sessions):
+def _provider_summary(row, sessions, provider_costs):
     buckets = {"input": row[3], "cacheRead": row[4], "cacheWrite": row[5], "output": row[6], "reasoning": row[7]}
     denominator = buckets["input"] + buckets["cacheRead"] + buckets["cacheWrite"]
     return {
@@ -80,6 +92,7 @@ def _provider_summary(row, sessions):
         "tokens": row[1],
         "output": row[2],
         "sessions": sessions.get(row[0], 0),
+        "costUsd": round(provider_costs.get(row[0], 0.0), 2),
         "cacheHit": buckets["cacheRead"] / denominator if denominator else 0.0,
         "breakdown": buckets,
     }
