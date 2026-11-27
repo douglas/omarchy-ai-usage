@@ -118,6 +118,34 @@ def parse(payload: dict) -> list:
     return metrics
 
 
+def _omarchy_cached_limits(home: str, env: dict) -> list:
+    """Fallback for Enterprise/Business seats whose Spend limit is only exposed via codex app-server."""
+    xdg = str(env.get("XDG_STATE_HOME") or "").strip()
+    base = os.path.expanduser(xdg) if xdg else os.path.join(home, ".local", "state")
+    path = os.path.join(base, "omarchy", "agents", "usage", "codex.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return []
+    raw = data.get("limits") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return []
+    metrics = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("title") or item.get("label") or "").strip()
+        frac = common.number(item.get("percent"))
+        if not label or frac is None:
+            continue
+        pct = common.percent(frac * 100.0 if frac <= 1.0 else frac)
+        metric = common.metric(label, pct, common.reset_iso(item.get("resetsAt")))
+        if metric:
+            metrics.append(metric)
+    return metrics
+
+
 def collect(request, home: str, env: dict) -> dict:
     credentials, code = read_credentials(home, env)
     if code == "api-key-auth":
@@ -140,4 +168,7 @@ def collect(request, home: str, env: dict) -> dict:
         return common.error_row(PROVIDER, "malformed-response")
 
     plan = format_plan(response.data.get("plan_type"))
-    return common.finish(PROVIDER, parse(response.data), plan)
+    metrics = parse(response.data)
+    if not metrics:
+        metrics = _omarchy_cached_limits(home, env)
+    return common.finish(PROVIDER, metrics, plan)
