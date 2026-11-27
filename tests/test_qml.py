@@ -7,6 +7,23 @@ from support import ROOT, model_source, requires_node, requires_qml, run_node, r
 
 
 class QmlTests(unittest.TestCase):
+    def test_all_qml_text_elements_use_plain_text(self):
+        import re
+        for qml_path in sorted(ROOT.glob("*.qml")):
+            lines = qml_path.read_text(encoding="utf-8").splitlines()
+            for idx, line in enumerate(lines):
+                if not re.match(r"^\s*Text\s*\{\s*$", line):
+                    continue
+                depth = 1
+                j = idx + 1
+                has_plain = False
+                while j < len(lines) and depth > 0:
+                    if depth == 1 and "textFormat: Text.PlainText" in lines[j]:
+                        has_plain = True
+                    depth += lines[j].count("{") - lines[j].count("}")
+                    j += 1
+                self.assertTrue(has_plain, f"{qml_path.name}:{idx + 1} Text element missing textFormat: Text.PlainText")
+
     @requires_qml
     def test_qml_provider_settings_after_restart(self):
         run_qml(self, "tst_provider_settings.qml", stubs=False)

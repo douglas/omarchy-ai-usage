@@ -44,8 +44,13 @@ def database_path(home: str, env: dict) -> str:
 
 
 def open_database(path: str) -> sqlite3.Connection:
-    """Open the usage cache, creating its directory and schema."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    """Open the usage cache, creating its directory and schema with private permissions."""
+    directory = os.path.dirname(path)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    try:
+        os.chmod(directory, 0o700)
+    except OSError:
+        pass
     try:
         connection = _open(path)
         if connection.execute("PRAGMA quick_check(1)").fetchone()[0] == "ok":
@@ -64,6 +69,10 @@ def open_database(path: str) -> sqlite3.Connection:
 
 def _open(path):
     connection = sqlite3.connect(path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
     connection.execute("PRAGMA busy_timeout = %d" % BUSY_TIMEOUT_MS)
     connection.executescript(SCHEMA)
     return connection
