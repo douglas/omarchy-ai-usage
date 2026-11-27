@@ -316,13 +316,19 @@ Panel {
                 delegate: Column {
                   id: card
                   required property var modelData
+                  required property int index
                   readonly property var mtdInfo: Model.mtdForProvider(root.hostWidget ? root.hostWidget.usage : null, card.modelData.provider)
                   readonly property bool hasMtd: !!mtdInfo && (mtdInfo.costUsd > 0 || mtdInfo.models.length > 0)
                   property bool mtdExpanded: false
                   readonly property var visibleMtdModels: mtdInfo ? (mtdExpanded ? mtdInfo.models : mtdInfo.models.slice(0, 6)) : []
                   readonly property int extraMtdModels: mtdInfo ? Math.max(0, mtdInfo.models.length - 6) : 0
                   width: content.width
-                  spacing: Style.space(4)
+                  spacing: Style.space(8)
+
+                  PanelSeparator {
+                    visible: card.index > 0
+                    foreground: root.contentForeground
+                  }
 
                   Item {
                     width: parent.width
@@ -462,84 +468,84 @@ Panel {
                     delegate: Column {
                       id: metric
                       required property var modelData
+                      readonly property bool hiddenPlaceholder: String(metric.modelData.label || "") === "MTD spend"
+                        || (String(metric.modelData.label || "").indexOf("Claude/GPT") === 0 && Number(metric.modelData.percent || 0) === 0)
+                      readonly property real usedFrac: Math.min(1, Math.max(0, Number(metric.modelData.percent || 0) / 100))
+                      readonly property real remainingFrac: Math.min(1, Math.max(0, 1.0 - usedFrac))
+                      readonly property color statusColor: remainingFrac < 0.2
+                        ? "#f38ba8"
+                        : (remainingFrac < 0.4 ? "#f9e2af" : "#a6e3a1")
+                      readonly property string headingText: {
+                        var raw = String(metric.modelData.label || "")
+                        if (raw === "Session" || raw === "Gemini") return "Five Hour Limit Remaining"
+                        if (raw === "Weekly" || raw === "Gemini Weekly") return "Weekly Limit Remaining"
+                        return raw + " Remaining"
+                      }
+                      visible: !hiddenPlaceholder
                       width: card.width
                       spacing: Style.space(4)
 
-                      Item {
+                      Text {
+                        textFormat: Text.PlainText
                         width: parent.width
-                        height: metricLabel.implicitHeight
-
-                        Text {
-                          textFormat: Text.PlainText
-                          id: metricLabel
-                          anchors.left: parent.left
-                          text: metric.modelData.label
-                          color: root.contentForeground
-                          font.family: root.contentFontFamily
-                          font.pixelSize: Style.font.caption
-                        }
-
-                        Text {
-                          textFormat: Text.PlainText
-                          anchors.right: parent.right
-                          anchors.verticalCenter: metricLabel.verticalCenter
-                          text: Model.percentText(metric.modelData.percent) + " used"
-                          color: root.hostWidget && root.hostWidget.colorWarnings && Number(metric.modelData.percent) >= root.hostWidget.warningThreshold ? Model.usageColor(metric.modelData.percent) : root.contentForeground
-                          font.family: root.contentFontFamily
-                          font.pixelSize: Style.font.caption
-                        }
+                        text: metric.headingText
+                        color: root.contentForeground
+                        font.family: root.contentFontFamily
+                        font.pixelSize: Style.font.caption
+                        font.bold: true
+                        elide: Text.ElideRight
                       }
 
                       Item {
-                        id: meter
                         width: parent.width
-                        height: Style.space(7)
-                        readonly property real gap: Style.space(3)
-                        readonly property real fillWidth: Math.round(width * Math.min(1, Math.max(0, Number(metric.modelData.percent || 0) / 100)))
-                        readonly property color fillColor: Model.usageColor(metric.modelData.percent)
+                        implicitHeight: Math.max(Style.space(8), pctLabel.implicitHeight)
 
                         Rectangle {
-                          width: meter.fillWidth
-                          height: parent.height
-                          radius: Style.space(2)
-                          gradient: Gradient {
-                            orientation: Gradient.Vertical
-                            GradientStop { position: 0; color: Qt.lighter(meter.fillColor, 1.12) }
-                            GradientStop { position: 1; color: Qt.darker(meter.fillColor, 1.08) }
-                          }
+                          anchors.left: parent.left
+                          anchors.right: pctLabel.left
+                          anchors.rightMargin: Style.space(10)
+                          anchors.verticalCenter: parent.verticalCenter
+                          height: Style.space(7)
+                          radius: height / 2
+                          color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
 
-                          Behavior on width {
-                            NumberAnimation {
-                              duration: 250
-                              easing.type: Easing.OutCubic
+                          Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: Math.max(metric.remainingFrac > 0 ? height : 0, parent.width * metric.remainingFrac)
+                            radius: height / 2
+                            color: metric.statusColor
+
+                            Behavior on width {
+                              NumberAnimation {
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                              }
                             }
                           }
                         }
 
-                        Rectangle {
-                          x: meter.fillWidth > 0 ? meter.fillWidth + meter.gap : 0
-                          width: Math.max(0, meter.width - x)
-                          height: parent.height
-                          radius: Style.space(2)
-                          color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
-                        }
-
-                        Rectangle {
-                          readonly property real elapsed: Model.elapsedFraction(metric.modelData, root.nowMs)
-                          visible: elapsed >= 0
-                          x: Math.min(meter.width - width, Math.max(0, Math.round(meter.width * elapsed) - width / 2))
-                          y: -Style.space(2)
-                          width: Style.space(2)
-                          height: parent.height + Style.space(4)
-                          color: "white"
+                        Text {
+                          id: pctLabel
+                          textFormat: Text.PlainText
+                          anchors.right: parent.right
+                          anchors.verticalCenter: parent.verticalCenter
+                          width: Style.space(48)
+                          horizontalAlignment: Text.AlignRight
+                          text: (metric.remainingFrac * 100).toFixed(1) + "%"
+                          color: root.dimForeground
+                          font.family: root.contentFontFamily
+                          font.pixelSize: Style.font.caption
                         }
                       }
 
                       Text {
                         textFormat: Text.PlainText
                         visible: metric.modelData.resetsAt !== ""
-                        text: "resets in " + Model.resetText(metric.modelData.resetsAt, root.nowMs)
-                        color: root.dimForeground
+                        width: parent.width
+                        text: "Refreshes in " + Model.resetText(metric.modelData.resetsAt, root.nowMs)
+                        color: metric.statusColor
                         font.family: root.contentFontFamily
                         font.pixelSize: Style.font.caption
                       }
@@ -549,7 +555,15 @@ Panel {
               }
 
               Button {
-                visible: Model.anyNeedsSignIn(root.rows)
+                visible: {
+                  var list = root.rows || []
+                  for (var i = 0; i < list.length; i++) {
+                    var row = list[i]
+                    if (Model.mtdForProvider(root.hostWidget ? root.hostWidget.usage : null, row.provider)) continue
+                    if (row.status === "not-signed-in" || row.status === "expired") return true
+                  }
+                  return false
+                }
                 text: "Troubleshooting"
                 iconText: "↗"
                 tooltipText: Model.TROUBLESHOOTING_URL
